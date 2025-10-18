@@ -1,0 +1,117 @@
+document.addEventListener("whosThatPokemon", showTheMon);
+document.addEventListener("pokemonTypeFinished", handlePokemonType);
+document.addEventListener("DOMContentLoaded", () => {
+  setupSearchForm();
+  setupClearCacheButton();
+});
+function setupSearchForm() {
+  const searchForm = document.getElementById("pokemon-search");
+  searchForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const pokemonName = new FormData(event.target).get("pokemonName").toLowerCase();
+    getPokemon(pokemonName);
+  });
+}
+function setupClearCacheButton() {
+  const clearBtn = document.getElementById("clear-cache");
+  clearBtn.addEventListener("click", () => {
+    localStorage.clear();
+    alert("Local storage cleared!");
+  });
+}
+function showTheMon(event) {
+  const data = event.detail;
+  const pokemonInfo = document.getElementById("pokemon-info");
+  const frontImg = document.getElementById("pokemon-image");
+  const backImg = document.getElementById("pokemon-back-image");
+  const nameEl = document.getElementById("pokemon-name");
+
+  pokemonInfo.classList.add("show");
+  nameEl.innerText = `#${data.id}: ${data.name.toUpperCase()}`;
+  frontImg.src = data.sprites.front_default;
+  backImg.src = data.sprites.back_default;
+
+  data.types.forEach((type) => getPokemonType(type.type.name));
+  storePokemonResult(data);
+}
+function handlePokemonType(event) {
+  const typeData = event.detail;
+  storePokemonType(typeData);
+  const section = document.getElementById("pokemon-types");
+  const doubleFrom = section.querySelector("#double-damage-from");
+  const doubleTo = section.querySelector("#double-damage-to");
+  const halfFrom = section.querySelector("#half-damage-from");
+  const halfTo = section.querySelector("#half-damage-to");
+  [doubleFrom, doubleTo, halfFrom, halfTo].forEach((el) => (el.innerHTML = ""));
+  renderTypeList(doubleFrom, typeData.damage_relations.double_damage_from);
+  renderTypeList(doubleTo, typeData.damage_relations.double_damage_to);
+  renderTypeList(halfFrom, typeData.damage_relations.half_damage_from);
+  renderTypeList(halfTo, typeData.damage_relations.half_damage_to);
+}
+function renderTypeList(parent, types) {
+  const ul = document.createElement("ul");
+  ul.classList.add("damage-list");
+  types.forEach((t) => {
+    const li = document.createElement("li");
+    li.textContent = t.name;
+    li.classList.add("type-box", t.name);
+    ul.appendChild(li);
+  });
+  parent.appendChild(ul);
+}
+function storePokemonResult(data) {
+  localStorage.setItem(`pokemon_${data.name.toLowerCase()}`, JSON.stringify(data));
+}
+function getStoredPokemonResult(name) {
+  const data = localStorage.getItem(`pokemon_${name.toLowerCase()}`);
+  return data ? JSON.parse(data) : null;
+}
+function storePokemonType(data) {
+  localStorage.setItem(`type_${data.name.toLowerCase()}`, JSON.stringify(data));
+}
+function getStoredPokemonType(name) {
+  const data = localStorage.getItem(`type_${name.toLowerCase()}`);
+  return data ? JSON.parse(data) : null;
+}
+async function getPokemon(name) {
+  const cached = getStoredPokemonResult(name);
+  if (cached) {
+    document.dispatchEvent(new CustomEvent("whosThatPokemon", { detail: cached }));
+    return cached;
+  }
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 15000);
+  try {
+    const res = await fetch(`https://pokeapi.co/api/v2/pokemon/${name}`, { signal: controller.signal });
+    if (!res.ok) throw new Error(`Fetch error: ${res.statusText}`);
+    const data = await res.json();
+    storePokemonResult(data);
+    document.dispatchEvent(new CustomEvent("whosThatPokemon", { detail: data }));
+    return data;
+  } catch (err) {
+    console.error("Error fetching Pokémon:", err);
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+async function getPokemonType(name) {
+  const cached = getStoredPokemonType(name);
+  if (cached) {
+    document.dispatchEvent(new CustomEvent("pokemonTypeFinished", { detail: cached }));
+    return cached;
+  }
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 15000);
+  try {
+    const res = await fetch(`https://pokeapi.co/api/v2/type/${name}`, { signal: controller.signal });
+    if (!res.ok) throw new Error(`Fetch error: ${res.statusText}`);
+    const data = await res.json();
+    storePokemonType(data);
+    document.dispatchEvent(new CustomEvent("pokemonTypeFinished", { detail: data }));
+    return data;
+  } catch (err) {
+    console.error("Error fetching type:", err);
+  } finally {
+    clearTimeout(timeout);
+  }
+}

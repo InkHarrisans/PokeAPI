@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pokémon API App</title>
+  <link rel="stylesheet" href="Style.css" />
+  <script src="api.js" defer></script>
+</head>
+<body>
+  <header>
+    <h1>Pokémon API Search</h1>
+  </header>
+  <main>
+    <form id="pokemon-search" action="/">
+      <input type="search" name="pokemonName" placeholder="Enter Pokémon name" required />
+      <input type="submit" value="Search" />
+      <button type="button" id="clear-cache">Clear Cache</button>
+    </form>
+    <div class="wrapper">
+      <section id="pokemon-info">
+        <img id="pokemon-image" width="96" height="96" src="" alt="Pokémon front image" />
+        <img id="pokemon-back-image" width="96" height="96" src="" alt="Pokémon back image" />
+        <strong id="pokemon-name"></strong>
+      </section>
+      <section id="pokemon-types">
+        <h1>Type Matchup</h1>
+        <section id="double-damage-from">
+          <h2>200% Damage From:</h2>
+        </section>
+        <section id="double-damage-to">
+          <h2>200% Damage To:</h2>
+        </section>
+        <section id="half-damage-from">
+          <h2>50% Damage From:</h2>
+        </section>
+        <section id="half-damage-to">
+          <h2>50% Damage To:</h2>
+        </section>
+      </section>
+    </div>
+  </main>
+</body>
+</html>
